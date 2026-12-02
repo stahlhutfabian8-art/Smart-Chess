@@ -1,448 +1,294 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartChess</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Chess</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <style>
+    :root { color-scheme: dark; --gold: #fbbf24; --panel: #1f2937; --muted: #cbd5e1; }
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 24px 12px;
-      background: #111827;
-      color: #f9fafb;
-      font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-    }
-
-    .app {
-      width: min(100%, 560px);
-      text-align: center;
-    }
-
-    h1 {
-      margin: 4px 0 8px;
-      font-size: 2.2rem;
-      color: #fbbf24;
-    }
-
-    .subtitle {
-      color: #cbd5e1;
-      margin-bottom: 22px;
-    }
-
-    .controls {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    select, button {
-      border: 0;
-      border-radius: 9px;
-      padding: 11px 14px;
-      font-size: 15px;
-    }
-
-    select {
-      background: #374151;
-      color: white;
-    }
-
-    button {
-      background: #fbbf24;
-      color: #111827;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
+    body { margin: 0; min-height: 100vh; padding: 18px 12px 32px; background: #111827; color: #f9fafb; font-family: Arial, sans-serif; }
+    .app { width: min(100%, 560px); margin: 0 auto; text-align: center; }
+    h1 { margin: 4px 0 6px; color: var(--gold); font-size: 2.2rem; }
+    .subtitle { margin-bottom: 20px; color: var(--muted); }
+    .panel { padding: 16px; margin-bottom: 14px; border: 1px solid #374151; border-radius: 14px; background: var(--panel); }
+    .mode-row, .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    button, select { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 9px; font-size: 15px; }
+    button { background: var(--gold); color: #111827; font-weight: 700; cursor: pointer; }
     button:hover { background: #f59e0b; }
-
-    #status {
-      min-height: 26px;
-      margin: 12px 0;
-      font-weight: bold;
-      color: #fbbf24;
-    }
-
-    #board {
-      width: 100%;
-      aspect-ratio: 1;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      border: 5px solid #374151;
-      border-radius: 5px;
-      overflow: hidden;
-      box-shadow: 0 12px 35px #0008;
-    }
-
-    .square {
-      aspect-ratio: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      cursor: pointer;
-      user-select: none;
-      font-family: "DejaVu Sans", "Arial Unicode MS", sans-serif;
-      font-size: clamp(25px, 8vw, 48px);
-      line-height: 1;
-    }
-
+    button:focus-visible, select:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+    .mode-button { flex: 1 1 130px; background: #374151; color: white; }
+    .mode-button.active { background: var(--gold); color: #111827; }
+    select { background: #374151; color: white; }
+    #difficultyWrap { display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px; flex-wrap: wrap; }
+    #startGame { width: 100%; margin-top: 12px; }
+    #status { min-height: 28px; margin: 12px 0; color: var(--gold); font-weight: bold; }
+    .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .score-card { padding: 9px; border: 1px solid #374151; border-radius: 10px; background: var(--panel); }
+    .score-card.active { border-color: var(--gold); }
+    .score-card b, .score-card span { display: block; }
+    .score-card span { margin-top: 4px; color: var(--muted); font-size: 14px; }
+    #board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border: 5px solid #374151; border-radius: 5px; box-shadow: 0 12px 35px #0008; }
+    .square { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 0; cursor: pointer; user-select: none; font-family: "DejaVu Sans", "Arial Unicode MS", sans-serif; font-size: clamp(25px, 8vw, 48px); line-height: 1; }
     .light { background: #e5d6b8; }
     .dark { background: #779556; }
-
-    .selected {
-      background: #eab308 !important;
-    }
-
-    .legal::after {
-      content: "";
-      width: 24%;
-      height: 24%;
-      border-radius: 50%;
-      background: #1f293799;
-      position: absolute;
-    }
-
-    .piece-white {
-      color: #fff;
-      text-shadow:
-        1px 1px 1px #222,
-        -1px -1px 1px #222,
-        1px -1px 1px #222,
-        -1px 1px 1px #222;
-    }
-
-    .piece-black {
-      color: #171717;
-      text-shadow: 0 1px 1px #fff7;
-    }
-
-    .hint {
-      color: #cbd5e1;
-      font-size: 13px;
-      margin-top: 14px;
-      line-height: 1.5;
-    }
-
-    @media (max-width: 380px) {
-      body { padding: 12px 6px; }
-      .square { font-size: 25px; }
-    }
+    .selected { background: #eab308 !important; }
+    .legal::after { content: ""; position: absolute; width: 24%; height: 24%; border-radius: 50%; background: #1f293799; pointer-events: none; }
+    .piece-white { color: white; text-shadow: 1px 1px 1px #222, -1px -1px 1px #222, 1px -1px 1px #222, -1px 1px 1px #222; }
+    .piece-black { color: #171717; text-shadow: 0 1px 1px #fff7; }
+    .hint { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    @media (max-width: 380px) { body { padding: 12px 6px 24px; } .square { font-size: 25px; } .panel { padding: 12px; } }
   </style>
 </head>
 <body>
   <main class="app">
-    <h1>♟ SmartChess</h1>
-    <div class="subtitle">Play chess against the computer</div>
+    <h1>♟ Smart Chess</h1>
+    <div class="subtitle">Play against the computer or take turns with a friend</div>
 
-    <div class="controls">
-      <select id="difficulty" aria-label="Bot difficulty">
-        <option value="1">Beginner</option>
-        <option value="2">Easy</option>
-        <option value="3" selected>Medium</option>
-        <option value="3">Hard</option>
-        <option value="4">Expert</option>
-      </select>
-      <button id="newGame">New Game</button>
-      <button id="undo">Undo Move</button>
-    </div>
+    <section class="panel" aria-label="Game setup">
+      <div class="mode-row">
+        <button class="mode-button active" id="botMode" type="button" aria-pressed="true">Play the Bot</button>
+        <button class="mode-button" id="friendsMode" type="button" aria-pressed="false">Friends (same device)</button>
+      </div>
+      <div id="difficultyWrap">
+        <label for="difficulty">Bot difficulty</label>
+        <select id="difficulty">
+          <option value="0">Very Easy — ~200 Elo</option>
+          <option value="1">Easy — ~400 Elo</option>
+          <option value="2">Beginner — ~600 Elo</option>
+          <option value="3">Casual — ~800 Elo</option>
+          <option value="4" selected>Normal — ~1000 Elo</option>
+          <option value="5">Intermediate — ~1200 Elo</option>
+          <option value="6">Hard — ~1400 Elo</option>
+          <option value="7">Very Hard — ~1600 Elo</option>
+          <option value="8">Expert — ~1800 Elo</option>
+          <option value="9">Grandmaster — ~2000 Elo</option>
+        </select>
+      </div>
+      <button id="startGame" type="button">Start game</button>
+    </section>
 
-    <div id="status">Your turn — you play White.</div>
-    <div id="board" aria-label="Chess board"></div>
-
-    <div class="hint">
-      You play as White. The computer plays as Black.<br>
-      Select one of your pieces, then select a highlighted square.
+    <div id="gameArea" class="hidden" hidden>
+      <div class="scores" id="scores">
+        <div class="score-card" id="blackCard"><b>Black</b><span><span id="blackClock">10:00</span> · <span id="blackPoints">0 points</span></span></div>
+        <div class="score-card active" id="whiteCard"><b>White</b><span><span id="whiteClock">10:00</span> · <span id="whitePoints">0 points</span></span></div>
+      </div>
+      <div id="status" role="status" aria-live="polite">Choose a game mode, then press Start game.</div>
+      <div id="board" aria-label="Chess board"></div>
+      <div class="controls" style="margin-top:12px">
+        <button id="newGame" type="button">New game</button>
+        <button id="undo" type="button">Undo move</button>
+      </div>
+      <div class="hint">Select one of your pieces, then tap a highlighted square. Friends mode is for two people sharing this device.</div>
     </div>
   </main>
 
   <script>
-    const game = new Chess();
+    (() => {
+      const statusElement = document.getElementById('status');
+      const boardElement = document.getElementById('board');
+      const gameArea = document.getElementById('gameArea');
+      const difficultyElement = document.getElementById('difficulty');
+      const symbols = {
+        w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
+        b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+      };
+      const values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+      let game;
+      let mode = 'bot';
+      let selectedSquare = null;
+      let legalTargets = [];
+      let thinking = false;
+      let started = false;
+      let whiteSeconds = 600;
+      let blackSeconds = 600;
+      let timerId;
+      let botTimer;
 
-    const boardElement = document.getElementById("board");
-    const statusElement = document.getElementById("status");
-    const difficultyElement = document.getElementById("difficulty");
-
-    const symbols = {
-      w: {
-        k: "♔", q: "♕", r: "♖",
-        b: "♗", n: "♘", p: "♙"
-      },
-      b: {
-        k: "♚", q: "♛", r: "♜",
-        b: "♝", n: "♞", p: "♟"
+      function setMode(nextMode) {
+        mode = nextMode;
+        document.getElementById('botMode').classList.toggle('active', mode === 'bot');
+        document.getElementById('friendsMode').classList.toggle('active', mode === 'friends');
+        document.getElementById('botMode').setAttribute('aria-pressed', String(mode === 'bot'));
+        document.getElementById('friendsMode').setAttribute('aria-pressed', String(mode === 'friends'));
+        document.getElementById('difficultyWrap').hidden = mode !== 'bot';
+        document.getElementById('startGame').textContent = started ? 'Start new game' : 'Start game';
       }
-    };
 
-    const pieceValues = {
-      p: 100, n: 320, b: 330,
-      r: 500, q: 900, k: 20000
-    };
-
-    let selectedSquare = null;
-    let legalTargets = [];
-    let thinking = false;
-
-    function renderBoard() {
-      boardElement.innerHTML = "";
-      const board = game.board();
-
-      for (let row = 0; row < 8; row++) {
-        for (let col = 0; col < 8; col++) {
-          const squareName =
-            "abcdefgh"[col] + (8 - row);
-
-          const square = document.createElement("div");
-          square.className =
-            "square " + ((row + col) % 2 === 0 ? "light" : "dark");
-
-          if (selectedSquare === squareName) {
-            square.classList.add("selected");
-          }
-
-          if (legalTargets.includes(squareName)) {
-            square.classList.add("legal");
-          }
-
-          const piece = board[row][col];
-
-          if (piece) {
-            const pieceElement = document.createElement("span");
-            pieceElement.textContent = symbols[piece.color][piece.type];
-            pieceElement.className =
-              piece.color === "w" ? "piece-white" : "piece-black";
-            square.appendChild(pieceElement);
-          }
-
-          square.addEventListener("click", () => handleSquareClick(squareName));
-          boardElement.appendChild(square);
+      function startGame() {
+        if (typeof Chess !== 'function') {
+          statusElement.textContent = 'Chess rules could not load. Check your internet connection and reload.';
+          gameArea.hidden = false;
+          gameArea.classList.remove('hidden');
+          return;
         }
-      }
-
-      updateStatus();
-    }
-
-    function updateStatus() {
-      if (game.in_checkmate()) {
-        statusElement.textContent =
-          game.turn() === "w" ? "Checkmate — Computer wins!" : "Checkmate — You win!";
-      } else if (game.in_stalemate()) {
-        statusElement.textContent = "Draw — Stalemate.";
-      } else if (game.in_draw()) {
-        statusElement.textContent = "Game drawn.";
-      } else if (game.in_check()) {
-        statusElement.textContent =
-          game.turn() === "w" ? "Check! Your turn." : "Computer is in check!";
-      } else if (thinking) {
-        statusElement.textContent = "Computer is thinking...";
-      } else {
-        statusElement.textContent =
-          game.turn() === "w" ? "Your turn — White." : "Computer's turn — Black.";
-      }
-    }
-
-    function handleSquareClick(square) {
-      if (thinking || game.game_over() || game.turn() !== "w") return;
-
-      const piece = game.get(square);
-
-      if (selectedSquare && legalTargets.includes(square)) {
-        const move = game.move({
-          from: selectedSquare,
-          to: square,
-          promotion: "q"
-        });
-
+        clearTimeout(botTimer);
+        clearInterval(timerId);
+        game = new Chess();
         selectedSquare = null;
         legalTargets = [];
-        renderBoard();
-
-        if (move) {
-          window.setTimeout(makeComputerMove, 250);
-        }
-        return;
-      }
-
-      if (piece && piece.color === "w") {
-        selectedSquare = square;
-        legalTargets = game.moves({
-          square: square,
-          verbose: true
-        }).map(move => move.to);
-      } else {
-        selectedSquare = null;
-        legalTargets = [];
-      }
-
-      renderBoard();
-    }
-
-    function evaluatePosition() {
-      if (game.in_checkmate()) {
-        return game.turn() === "w" ? -100000 : 100000;
-      }
-
-      if (game.in_draw()) return 0;
-
-      let score = 0;
-      const board = game.board();
-
-      for (let row = 0; row < 8; row++) {
-        for (let col = 0; col < 8; col++) {
-          const piece = board[row][col];
-          if (!piece) continue;
-
-          let value = pieceValues[piece.type];
-
-          // Small positional bonus for developing pieces.
-          if (piece.type === "n" || piece.type === "b") {
-            value += (3.5 - Math.abs(3.5 - col)) * 4;
-          }
-
-          score += piece.color === "b" ? value : -value;
-        }
-      }
-
-      return score;
-    }
-
-    function minimax(depth, alpha, beta, maximizing) {
-      if (depth === 0 || game.game_over()) {
-        return evaluatePosition();
-      }
-
-      const moves = game.moves();
-
-      if (maximizing) {
-        let best = -Infinity;
-
-        for (const move of moves) {
-          game.move(move);
-          best = Math.max(best, minimax(depth - 1, alpha, beta, false));
-          game.undo();
-
-          alpha = Math.max(alpha, best);
-          if (beta <= alpha) break;
-        }
-
-        return best;
-      } else {
-        let best = Infinity;
-
-        for (const move of moves) {
-          game.move(move);
-          best = Math.min(best, minimax(depth - 1, alpha, beta, true));
-          game.undo();
-
-          beta = Math.min(beta, best);
-          if (beta <= alpha) break;
-        }
-
-        return best;
-      }
-    }
-
-    function chooseComputerMove() {
-      const moves = game.moves();
-      if (!moves.length) return null;
-
-      const level = Number(difficultyElement.value);
-      const depth = Math.min(level, 4);
-
-      let bestMove = null;
-      let bestScore = -Infinity;
-
-      // At lower levels, the computer sometimes chooses among
-      // several good moves instead of always choosing the best.
-      const scoredMoves = [];
-
-      for (const move of moves) {
-        game.move(move);
-        const score = minimax(depth - 1, -Infinity, Infinity, false);
-        game.undo();
-
-        scoredMoves.push({ move, score });
-      }
-
-      scoredMoves.sort((a, b) => b.score - a.score);
-
-      if (level === 1) {
-        const candidates = scoredMoves.slice(0, Math.min(8, scoredMoves.length));
-        return candidates[Math.floor(Math.random() * candidates.length)].move;
-      }
-
-      if (level === 2) {
-        const candidates = scoredMoves.slice(0, Math.min(4, scoredMoves.length));
-        return candidates[Math.floor(Math.random() * candidates.length)].move;
-      }
-
-      if (level === 3) {
-        const candidates = scoredMoves.slice(0, Math.min(2, scoredMoves.length));
-        return candidates[Math.floor(Math.random() * candidates.length)].move;
-      }
-
-      bestMove = scoredMoves[0].move;
-      bestScore = scoredMoves[0].score;
-
-      return bestMove;
-    }
-
-    function makeComputerMove() {
-      if (game.game_over() || game.turn() !== "b") return;
-
-      thinking = true;
-      renderBoard();
-
-      window.setTimeout(() => {
-        const move = chooseComputerMove();
-
-        if (move) {
-          game.move(move);
-        }
-
         thinking = false;
+        started = true;
+        whiteSeconds = 600;
+        blackSeconds = 600;
+        gameArea.hidden = false;
+        gameArea.classList.remove('hidden');
         renderBoard();
-      }, 100);
-    }
+        timerId = setInterval(tickClock, 1000);
+      }
 
-    function newGame() {
-      game.reset();
-      selectedSquare = null;
-      legalTargets = [];
-      thinking = false;
-      renderBoard();
-    }
+      function renderBoard() {
+        if (!game) return;
+        boardElement.replaceChildren();
+        const squares = game.board();
 
-    function undoMove() {
-      if (thinking) return;
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const name = 'abcdefgh'[col] + (8 - row);
+            const square = document.createElement('button');
+            square.type = 'button';
+            square.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
+            square.setAttribute('aria-label', name);
+            if (selectedSquare === name) square.classList.add('selected');
+            if (legalTargets.includes(name)) square.classList.add('legal');
+            const piece = squares[row][col];
+            if (piece) {
+              const pieceElement = document.createElement('span');
+              pieceElement.textContent = symbols[piece.color][piece.type];
+              pieceElement.className = piece.color === 'w' ? 'piece-white' : 'piece-black';
+              pieceElement.setAttribute('aria-hidden', 'true');
+              square.appendChild(pieceElement);
+            }
+            square.addEventListener('click', () => handleSquareClick(name));
+            boardElement.appendChild(square);
+          }
+        }
+        updateStatus();
+        updateScores();
+      }
 
-      if (game.history().length > 0) {
-        game.undo();
+      function handleSquareClick(square) {
+        if (!started || thinking || game.game_over()) return;
+        if (mode === 'bot' && game.turn() === 'b') return;
+        const piece = game.get(square);
 
-        // If it is now Black's turn, also undo the player's previous move.
-        if (game.turn() === "b" && game.history().length > 0) {
-          game.undo();
+        if (selectedSquare && legalTargets.includes(square)) {
+          const moved = game.move({ from: selectedSquare, to: square, promotion: 'q' });
+          selectedSquare = null;
+          legalTargets = [];
+          if (moved) {
+            renderBoard();
+            if (mode === 'bot' && !game.game_over()) scheduleBotMove();
+          }
+          return;
+        }
+
+        if (piece && piece.color === game.turn()) {
+          selectedSquare = square;
+          legalTargets = game.moves({ square, verbose: true }).map(move => move.to);
+        } else {
+          selectedSquare = null;
+          legalTargets = [];
+        }
+        renderBoard();
+      }
+
+      function scheduleBotMove() {
+        thinking = true;
+        updateStatus();
+        botTimer = setTimeout(() => {
+          if (!started || mode !== 'bot' || game.game_over() || game.turn() !== 'b') {
+            thinking = false;
+            renderBoard();
+            return;
+          }
+          const moves = game.moves({ verbose: true });
+          if (!moves.length) {
+            thinking = false;
+            renderBoard();
+            return;
+          }
+          const difficulty = Number(difficultyElement.value);
+          const ranked = moves.map(move => {
+            let score = Math.random() * (10 - difficulty) * 2;
+            if (move.captured) score += values[move.captured] * (difficulty + 1);
+            if (move.flags && move.flags.includes('p')) score += 1;
+            return { move, score };
+          }).sort((a, b) => b.score - a.score);
+          const choices = ranked.slice(0, Math.max(1, 10 - difficulty));
+          const selected = choices[Math.floor(Math.random() * choices.length)].move;
+          game.move({ from: selected.from, to: selected.to, promotion: 'q' });
+          thinking = false;
+          renderBoard();
+        }, 3000);
+      }
+
+      function updateStatus() {
+        if (!game) return;
+        if (game.in_checkmate()) {
+          statusElement.textContent = game.turn() === 'w' ? 'Checkmate — Black wins!' : 'Checkmate — White wins!';
+        } else if (game.in_stalemate() || game.in_draw()) {
+          statusElement.textContent = 'Game drawn.';
+        } else if (thinking) {
+          statusElement.textContent = 'Bot is thinking — it will move in 3 seconds…';
+        } else if (game.in_check()) {
+          statusElement.textContent = (game.turn() === 'w' ? 'White' : 'Black') + ' is in check.';
+        } else if (mode === 'bot') {
+          statusElement.textContent = game.turn() === 'w' ? 'Your turn — you play White.' : 'Bot plays Black.';
+        } else {
+          statusElement.textContent = game.turn() === 'w' ? 'White to move.' : 'Black to move.';
         }
       }
 
-      selectedSquare = null;
-      legalTargets = [];
-      renderBoard();
-    }
+      function updateScores() {
+        if (!game) return;
+        let white = 0;
+        let black = 0;
+        game.history({ verbose: true }).forEach(move => {
+          if (!move.captured) return;
+          if (move.color === 'w') white += values[move.captured];
+          else black += values[move.captured];
+        });
+        document.getElementById('whitePoints').textContent = white + ' points';
+        document.getElementById('blackPoints').textContent = black + ' points';
+        document.getElementById('whiteCard').classList.toggle('active', game.turn() === 'w' && !game.game_over());
+        document.getElementById('blackCard').classList.toggle('active', game.turn() === 'b' && !game.game_over());
+      }
 
-    document.getElementById("newGame").addEventListener("click", newGame);
-    document.getElementById("undo").addEventListener("click", undoMove);
+      function tickClock() {
+        if (!started || !game || thinking || game.game_over()) return;
+        if (game.turn() === 'w') whiteSeconds = Math.max(0, whiteSeconds - 1);
+        else blackSeconds = Math.max(0, blackSeconds - 1);
+        document.getElementById('whiteClock').textContent = formatTime(whiteSeconds);
+        document.getElementById('blackClock').textContent = formatTime(blackSeconds);
+        if (whiteSeconds === 0 || blackSeconds === 0) {
+          clearInterval(timerId);
+          statusElement.textContent = whiteSeconds === 0 ? 'White ran out of time.' : 'Black ran out of time.';
+        }
+      }
 
-    renderBoard();
+      function formatTime(seconds) {
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      }
+
+      function undoMove() {
+        if (!game || thinking) return;
+        if (!game.history().length) return;
+        game.undo();
+        if (mode === 'bot' && game.turn() === 'b' && game.history().length) game.undo();
+        selectedSquare = null;
+        legalTargets = [];
+        renderBoard();
+      }
+
+      document.getElementById('botMode').addEventListener('click', () => setMode('bot'));
+      document.getElementById('friendsMode').addEventListener('click', () => setMode('friends'));
+      document.getElementById('startGame').addEventListener('click', startGame);
+      document.getElementById('newGame').addEventListener('click', startGame);
+      document.getElementById('undo').addEventListener('click', undoMove);
+      setMode('bot');
+    })();
   </script>
 </body>
 </html>
